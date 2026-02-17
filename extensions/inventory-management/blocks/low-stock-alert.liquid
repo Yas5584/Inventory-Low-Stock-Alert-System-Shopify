@@ -1,0 +1,99 @@
+{% schema %}
+{
+  "name": "Low Stock Alert",
+  "target": "body",
+  "settings": [
+    {
+      "type": "number",
+      "id": "threshold",
+      "label": "Low Stock Threshold",
+      "default": 10
+    },
+    {
+      "type": "text",
+      "id": "alert_message",
+      "label": "Alert Message",
+      "default": "Hurry! Only [[ quantity ]] left in stock."
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Text Color",
+      "default": "#ff0000"
+    },
+    {
+      "type": "select",
+      "id": "position",
+      "label": "Position",
+      "options": [
+        { "value": "top-bar", "label": "Top Bar" },
+        { "value": "near-price", "label": "Near Price (Requires selector)" },
+        { "value": "floating", "label": "Floating Bottom" }
+      ],
+      "default": "top-bar"
+    }
+  ]
+}
+{% endschema %}
+
+{% if product %}
+  {% assign current_variant = product.selected_or_first_available_variant %}
+  {% assign threshold = block.settings.threshold %}
+  {% assign inventory = current_variant.inventory_quantity %}
+
+  {% if current_variant.inventory_management == 'shopify' and inventory < threshold and inventory > 0 %}
+    <div id="low-stock-alert-{{ block.id }}" class="low-stock-alert position-{{ block.settings.position }}">
+      <span style="color: {{ block.settings.text_color }}; font-weight: bold;">
+        {{ block.settings.alert_message | replace: '[[ quantity ]]', inventory }}
+      </span>
+    </div>
+
+    <style>
+      .low-stock-alert {
+        padding: 10px;
+        text-align: center;
+        background: #fff3cd;
+        border: 1px solid #ffeeba;
+        z-index: 9999;
+      }
+      .position-top-bar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+      }
+      .position-floating {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        border-radius: 5px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      }
+      /* For near-price, we ideally need JavaScript to inject it, but for now we'll just show it inline or use JS below */
+    </style>
+
+    <script>
+      (function() {
+        var alert = document.getElementById("low-stock-alert-{{ block.id }}");
+        var position = "{{ block.settings.position }}";
+        
+        // Handle variant changes dynamically
+        // This is a simplified example. Real-world themes use different events.
+        // We can listen to URL changes or specific theme events if known.
+        
+        if (position === 'near-price') {
+             // Try to find a price element
+             var priceElement = document.querySelector('.price, .product__price, [id^="price-"]');
+             if (priceElement) {
+                 priceElement.parentNode.insertBefore(alert, priceElement.nextSibling);
+                 alert.style.position = 'static';
+                 alert.style.marginTop = '10px';
+             } else {
+                 // Fallback to top bar if price not found
+                 alert.className = "low-stock-alert position-top-bar";
+             }
+        }
+      })();
+    </script>
+  {% endif %}
+{% endif %}
